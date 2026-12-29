@@ -9,10 +9,16 @@ const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlay-title");
 const overlayMessage = document.getElementById("overlay-message");
 const actionBtn = document.getElementById("action-btn");
+const controlsBtn = document.getElementById("controls-btn");
+const controlsPanel = document.getElementById("controls-panel");
+const levelSelect = document.getElementById("level-select");
+const level1Btn = document.getElementById("level-1-btn");
+const level2Btn = document.getElementById("level-2-btn");
 
 const gameState = {
   status: "menu", // "menu" | "playing" | "won" | "gameover"
   currentLevelIndex: 0,
+  unlockedLevel: Number(localStorage.getItem("airCurrent_unlockedLevel")) || 1,
   score: 0,
   timeLeft: 0,
   elapsed: 0,
@@ -48,16 +54,25 @@ function loadLevel(index) {
   updateHUD();
 }
 
-function startGame() {
+function updateLevelSelectUI() {
+  const level2Unlocked = gameState.unlockedLevel >= 2;
+  level2Btn.disabled = !level2Unlocked;
+  level2Btn.classList.toggle("locked", !level2Unlocked);
+  level2Btn.classList.toggle("unlocked", level2Unlocked);
+  level2Btn.querySelector(".level-num").textContent = level2Unlocked ? "Level 2" : "Level 2 🔒";
+}
+
+function startGame(levelIndex = 0) {
   gameState.score = 0;
-  loadLevel(0);
+  loadLevel(levelIndex);
   gameState.status = "playing";
   overlay.classList.add("hidden");
+  controlsPanel.classList.add("hidden");
 }
 
 function restartGame() {
   if (gameState.status === "won" || gameState.status === "gameover") {
-    startGame();
+    startGame(0);
     return;
   }
   loadLevel(gameState.currentLevelIndex);
@@ -65,10 +80,15 @@ function restartGame() {
   overlay.classList.add("hidden");
 }
 
-function showOverlay(title, message, buttonText) {
+function showOverlay(title, message, buttonText, isMenu = false) {
   overlayTitle.textContent = title;
   overlayMessage.textContent = message;
   actionBtn.textContent = buttonText;
+  levelSelect.classList.toggle("hidden", !isMenu);
+  controlsBtn.classList.toggle("hidden", !isMenu);
+  if (!isMenu) {
+    controlsPanel.classList.add("hidden");
+  }
   overlay.classList.remove("hidden");
 }
 
@@ -128,6 +148,11 @@ function update(dt) {
     gameState.score += timeBonus;
 
     if (gameState.currentLevelIndex + 1 < LEVELS.length) {
+      if (gameState.unlockedLevel < 2) {
+        gameState.unlockedLevel = 2;
+        localStorage.setItem("airCurrent_unlockedLevel", "2");
+        updateLevelSelectUI();
+      }
       loadLevel(gameState.currentLevelIndex + 1);
     } else {
       gameState.status = "won";
@@ -330,13 +355,28 @@ window.addEventListener("keyup", (e) => {
 
 actionBtn.addEventListener("click", () => {
   if (gameState.status === "menu") {
-    startGame();
+    startGame(0);
   } else {
     restartGame();
   }
 });
 
-// Initialize first level preview and start loop
+controlsBtn.addEventListener("click", () => {
+  controlsPanel.classList.toggle("hidden");
+});
+
+level1Btn.addEventListener("click", () => {
+  startGame(0);
+});
+
+level2Btn.addEventListener("click", () => {
+  if (gameState.unlockedLevel >= 2) {
+    startGame(1);
+  }
+});
+
+// Initialize first level preview, level lock state, and start loop
+updateLevelSelectUI();
 loadLevel(0);
 requestAnimationFrame((ts) => {
   gameState.lastTime = ts;

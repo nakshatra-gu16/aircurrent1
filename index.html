@@ -30,10 +30,30 @@
       <canvas id="game-canvas" width="800" height="500"></canvas>
 
       <div id="overlay" class="overlay">
+        <div class="title-badge">Fantasy Sky Platformer</div>
         <h1 id="overlay-title">Air Current</h1>
-        <p id="overlay-message">Ride the air currents to collect orbs and reach the goal!</p>
-        <p class="controls-hint">Controls: Arrow Keys or WASD to steer &bull; R to Restart</p>
-        <button id="action-btn" class="btn">Start Game</button>
+        <p id="overlay-message">Ride glowing wind currents, collect golden orbs, and reach the sky portal before time runs out.</p>
+
+        <div id="level-select" class="level-select">
+          <button id="level-1-btn" class="level-card unlocked" data-level="0">
+            <span class="level-num">Level 1</span>
+            <span class="level-name">Gentle Breeze</span>
+          </button>
+          <button id="level-2-btn" class="level-card locked" data-level="1" disabled>
+            <span class="level-num">Level 2 🔒</span>
+            <span class="level-name">Crosswinds</span>
+          </button>
+        </div>
+
+        <div id="controls-panel" class="controls-panel hidden">
+          <p><strong>Move / Steer:</strong> Arrow Keys or WASD</p>
+          <p><strong>Restart Level:</strong> Press R</p>
+        </div>
+
+        <div class="overlay-actions">
+          <button id="action-btn" class="btn">Play</button>
+          <button id="controls-btn" class="btn btn-secondary">Controls</button>
+        </div>
       </div>
     </div>
   </div>
