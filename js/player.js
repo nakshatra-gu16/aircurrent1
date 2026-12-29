@@ -5,31 +5,65 @@ function createPlayer(startX, startY) {
     vx: 0,
     vy: 0,
     radius: 14,
-    accel: 520,
-    maxSpeed: 340,
-    drag: 0.94,
+    accel: 1200,
+    airAccel: 850,
+    maxSpeed: 260,
+    maxFallSpeed: 520,
+    gravity: 980,
+    jumpForce: -430,
+    groundFriction: 0.82,
+    airDrag: 0.96,
+    onGround: false,
+    coyoteTimer: 0,
     facing: 1,
     animState: "idle" // "idle" | "running" | "jumping" | "falling"
   };
 }
 
-function updatePlayer(player, keys, currents, canvasWidth, canvasHeight, dt) {
-  let ax = 0;
-  let ay = 0;
+function updatePlayer(player, keys, currents, obstacles, canvasWidth, canvasHeight, dt) {
+  const moveLeft = keys["ArrowLeft"] || keys["KeyA"];
+  const moveRight = keys["ArrowRight"] || keys["KeyD"];
+  const jumpPressed = keys["Space"] || keys["ArrowUp"] || keys["KeyW"];
 
-  if (keys["ArrowLeft"] || keys["KeyA"]) {
-    ax -= player.accel;
+  const currentAccel = player.onGround ? player.accel : player.airAccel;
+
+  if (moveLeft) {
+    player.vx -= currentAccel * dt;
     player.facing = -1;
   }
-  if (keys["ArrowRight"] || keys["KeyD"]) {
-    ax += player.accel;
+  if (moveRight) {
+    player.vx += currentAccel * dt;
     player.facing = 1;
   }
-  if (keys["ArrowUp"] || keys["KeyW"]) ay -= player.accel;
-  if (keys["ArrowDown"] || keys["KeyS"]) ay += player.accel;
 
-  player.vx += ax * dt;
-  player.vy += ay * dt;
+  // Smooth deceleration when no horizontal input
+  if (!moveLeft && !moveRight) {
+    const damping = player.onGround
+      ? Math.pow(player.groundFriction, dt * 60)
+      : Math.pow(player.airDrag, dt * 60);
+    player.vx *= damping;
+    if (Math.abs(player.vx) < 4) player.vx = 0;
+  }
+
+  // Clamp horizontal speed
+  if (player.vx > player.maxSpeed) player.vx = player.maxSpeed;
+  if (player.vx < -player.maxSpeed) player.vx = -player.maxSpeed;
+
+  // Coyote time & jump
+  if (player.onGround) {
+    player.coyoteTimer = 0.1;
+  } else {
+    player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
+  }
+
+  if (jumpPressed && player.coyoteTimer > 0) {
+    player.vy = player.jumpForce;
+    player.onGround = false;
+    player.coyoteTimer = 0;
+  }
+
+  // Gravity
+  player.vy += player.gravity * dt;
 
   // Apply air current forces when inside a wind zone
   for (const current of currents) {
@@ -39,28 +73,18 @@ function updatePlayer(player, keys, currents, canvasWidth, canvasHeight, dt) {
       player.y >= current.y &&
       player.y <= current.y + current.height
     ) {
-      player.vx += current.vx * dt;
-      player.vy += current.vy * dt;
+      player.vx += current.vx * dt * 1.4;
+      player.vy += current.vy * dt * 2.2;
     }
   }
 
-  // Apply drag
-  const frameDrag = Math.pow(player.drag, dt * 60);
-  player.vx *= frameDrag;
-  player.vy *= frameDrag;
-
-  // Clamp max speed
-  const speed = Math.hypot(player.vx, player.vy);
-  if (speed > player.maxSpeed) {
-    const scale = player.maxSpeed / speed;
-    player.vx *= scale;
-    player.vy *= scale;
+  // Clamp fall speed
+  if (player.vy > player.maxFallSpeed) {
+    player.vy = player.maxFallSpeed;
   }
 
+  // Move horizontally and resolve X collisions
   player.x += player.vx * dt;
-  player.y += player.vy * dt;
-
-  // Keep player inside canvas bounds
   if (player.x - player.radius < 0) {
     player.x = player.radius;
     player.vx = 0;
@@ -69,20 +93,54 @@ function updatePlayer(player, keys, currents, canvasWidth, canvasHeight, dt) {
     player.vx = 0;
   }
 
+  for (const obs of obstacles) {
+    if (
+      player.x + player.radius > obs.x &&
+      player.x - player.radius < obs.x + obs.width &&
+      player.y + player.radius > obs.y &&
+      player.y - player.radius < obs.y + obs.height
+    ) {
+      if (player.vx > 0) {
+        player.x = obs.x - player.radius;
+      } else if (player.vx < 0) {
+        player.x = obs.x + obs.width + player.radius;
+      }
+      player.vx = 0;
+    }
+  }
+
+  // Move vertically and resolve Y collisions (controlled landing)
+  const prevBottom = player.y + player.radius;
+  player.y += player.vy * dt;
+  player.onGround = false;
+
   if (player.y - player.radius < 0) {
     player.y = player.radius;
     player.vy = 0;
-  } else if (player.y + player.radius > canvasHeight) {
-    player.y = canvasHeight - player.radius;
-    player.vy = 0;
+  }
+
+  for (const obs of obstacles) {
+    if (
+      player.x + player.radius > obs.x &&
+      player.x - player.radius < obs.x + obs.width &&
+      player.y + player.radius > obs.y &&
+      player.y - player.radius < obs.y + obs.height
+    ) {
+      if (player.vy >= 0 && prevBottom <= obs.y + 12) {
+        player.y = obs.y - player.radius;
+        player.vy = 0;
+        player.onGround = true;
+      } else if (player.vy < 0) {
+        player.y = obs.y + obs.height + player.radius;
+        player.vy = 0;
+      }
+    }
   }
 
   // Determine animation state
-  if (player.vy < -35) {
-    player.animState = "jumping";
-  } else if (player.vy > 35) {
-    player.animState = "falling";
-  } else if (Math.abs(player.vx) > 25) {
+  if (!player.onGround) {
+    player.animState = player.vy < 0 ? "jumping" : "falling";
+  } else if (Math.abs(player.vx) > 20) {
     player.animState = "running";
   } else {
     player.animState = "idle";

@@ -119,15 +119,13 @@ function update(dt) {
   }
 
   const { player, level } = gameState;
-  updatePlayer(player, gameState.keys, level.currents, canvas.width, canvas.height, dt);
+  updatePlayer(player, gameState.keys, level.currents, level.obstacles, canvas.width, canvas.height, dt);
 
-  // Check obstacle collisions
-  for (const obs of level.obstacles) {
-    if (circleRectCollides(player.x, player.y, player.radius, obs.x, obs.y, obs.width, obs.height)) {
-      gameState.status = "gameover";
-      showOverlay("Crashed!", `You hit an obstacle. Final Score: ${gameState.score}`, "Restart");
-      return;
-    }
+  // Check if player fell off the bottom of the sky
+  if (player.y - player.radius > canvas.height) {
+    gameState.status = "gameover";
+    showOverlay("Fell Into the Sky!", `Final Score: ${gameState.score}`, "Restart");
+    return;
   }
 
   // Check orb collection
