@@ -163,6 +163,75 @@ function update(dt) {
   updateHUD();
 }
 
+function drawDistantMountains() {
+  ctx.save();
+
+  // Far mountain range
+  ctx.fillStyle = "rgba(8, 22, 48, 0.75)";
+  ctx.beginPath();
+  ctx.moveTo(0, canvas.height);
+  ctx.lineTo(0, 380);
+  ctx.lineTo(110, 315);
+  ctx.lineTo(230, 365);
+  ctx.lineTo(360, 290);
+  ctx.lineTo(490, 355);
+  ctx.lineTo(630, 300);
+  ctx.lineTo(750, 350);
+  ctx.lineTo(canvas.width, 325);
+  ctx.lineTo(canvas.width, canvas.height);
+  ctx.closePath();
+  ctx.fill();
+
+  // Closer misty mountain range
+  ctx.fillStyle = "rgba(14, 36, 72, 0.65)";
+  ctx.beginPath();
+  ctx.moveTo(0, canvas.height);
+  ctx.lineTo(0, 420);
+  ctx.lineTo(150, 365);
+  ctx.lineTo(280, 405);
+  ctx.lineTo(420, 350);
+  ctx.lineTo(560, 395);
+  ctx.lineTo(700, 355);
+  ctx.lineTo(canvas.width, 395);
+  ctx.lineTo(canvas.width, canvas.height);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawAmbientWindTrails(time) {
+  ctx.save();
+  ctx.lineCap = "round";
+
+  for (let i = 0; i < 4; i++) {
+    const baseY = 75 + i * 110;
+    const speed = 35 + i * 12;
+    const startX = ((time * speed + i * 210) % (canvas.width + 260)) - 180;
+
+    const grad = ctx.createLinearGradient(startX, baseY, startX + 160, baseY);
+    grad.addColorStop(0, "rgba(45, 212, 191, 0)");
+    grad.addColorStop(0.5, "rgba(153, 246, 228, 0.16)");
+    grad.addColorStop(1, "rgba(45, 212, 191, 0)");
+
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(startX, baseY);
+    ctx.bezierCurveTo(
+      startX + 55,
+      baseY - 12,
+      startX + 105,
+      baseY + 12,
+      startX + 160,
+      baseY
+    );
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
 function drawSkyAndClouds(time) {
   // Deep blue fantasy sky gradient
   const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
@@ -181,18 +250,30 @@ function drawSkyAndClouds(time) {
     ctx.fill();
   }
 
-  // Soft drifting clouds
+  drawDistantMountains();
+  drawAmbientWindTrails(time);
+
+  // Layered drifting clouds
   for (const c of CLOUDS) {
     const cx = ((c.x + time * c.speed) % (canvas.width + 180)) - 90;
     const cy = c.y;
     const s = c.scale;
 
     ctx.save();
-    ctx.fillStyle = "rgba(186, 230, 253, 0.08)";
+    // Soft shadow base
+    ctx.fillStyle = "rgba(125, 211, 252, 0.06)";
     ctx.beginPath();
-    ctx.arc(cx, cy, 26 * s, 0, Math.PI * 2);
-    ctx.arc(cx + 24 * s, cy - 8 * s, 30 * s, 0, Math.PI * 2);
-    ctx.arc(cx + 52 * s, cy, 24 * s, 0, Math.PI * 2);
+    ctx.arc(cx, cy + 4 * s, 26 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 24 * s, cy - 4 * s, 30 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 52 * s, cy + 4 * s, 24 * s, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brighter upper cloud layer
+    ctx.fillStyle = "rgba(224, 242, 254, 0.1)";
+    ctx.beginPath();
+    ctx.arc(cx + 4 * s, cy, 22 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 26 * s, cy - 8 * s, 26 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 48 * s, cy, 20 * s, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -262,19 +343,31 @@ function drawFloatingIslands(obstacles) {
     // Stone/earth body
     const rockGrad = ctx.createLinearGradient(obs.x, obs.y, obs.x, obs.y + obs.height);
     rockGrad.addColorStop(0, "#1e293b");
-    rockGrad.addColorStop(1, "#0f172a");
+    rockGrad.addColorStop(1, "#090f1d");
     ctx.fillStyle = rockGrad;
     ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
 
-    // Mossy/turquoise top cap
+    // Subtle stone facet highlight
+    ctx.fillStyle = "rgba(148, 163, 184, 0.08)";
+    ctx.fillRect(obs.x + 3, obs.y + 8, Math.max(4, obs.width * 0.35), obs.height - 12);
+
+    // Emerald-teal top cap
     const capHeight = Math.min(10, obs.height * 0.25);
     ctx.fillStyle = "#0d9488";
     ctx.fillRect(obs.x, obs.y, obs.width, capHeight);
 
-    // Warm golden rim highlight
-    ctx.strokeStyle = "rgba(251, 191, 36, 0.55)";
-    ctx.lineWidth = 1.5;
+    // Clear, high-contrast platform edges for judging landings/collisions
+    ctx.strokeStyle = "rgba(251, 191, 36, 0.7)";
+    ctx.lineWidth = 2;
     ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+
+    // Bright top rim highlight
+    ctx.strokeStyle = "#fef08a";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(obs.x, obs.y + 1);
+    ctx.lineTo(obs.x + obs.width, obs.y + 1);
+    ctx.stroke();
 
     ctx.restore();
   }
