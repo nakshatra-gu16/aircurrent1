@@ -283,52 +283,70 @@ function drawCurrents(currents, time) {
 
     // Glowing turquoise wind zone
     const zoneGrad = ctx.createLinearGradient(c.x, c.y, c.x + c.width, c.y + c.height);
-    zoneGrad.addColorStop(0, "rgba(20, 184, 166, 0.10)");
-    zoneGrad.addColorStop(0.5, "rgba(45, 212, 191, 0.18)");
-    zoneGrad.addColorStop(1, "rgba(20, 184, 166, 0.08)");
+    zoneGrad.addColorStop(0, "rgba(20, 184, 166, 0.12)");
+    zoneGrad.addColorStop(0.5, "rgba(45, 212, 191, 0.22)");
+    zoneGrad.addColorStop(1, "rgba(20, 184, 166, 0.10)");
 
     ctx.fillStyle = zoneGrad;
-    ctx.strokeStyle = "rgba(45, 212, 191, 0.45)";
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.55)";
     ctx.lineWidth = 1.5;
     ctx.fillRect(c.x, c.y, c.width, c.height);
     ctx.strokeRect(c.x, c.y, c.width, c.height);
 
-    // Clip animated wind streaks inside zone
+    // Clip animated wind trails & arrows inside zone
     ctx.beginPath();
     ctx.rect(c.x, c.y, c.width, c.height);
     ctx.clip();
 
     const angle = Math.atan2(c.vy, c.vx);
-    const speed = Math.hypot(c.vx, c.vy);
     const dirX = Math.cos(angle);
     const dirY = Math.sin(angle);
+    const cx = c.x + c.width / 2;
+    const cy = c.y + c.height / 2;
+    const span = Math.hypot(c.width, c.height);
 
-    ctx.strokeStyle = "rgba(153, 246, 228, 0.45)";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 6; i++) {
-      const offset = ((time * (speed * 0.45) + i * 48) % (c.width + 60)) - 30;
-      const sx = c.x + (dirX >= 0 ? offset : c.width - offset);
-      const sy = c.y + ((i + 0.5) / 6) * c.height;
+    // Glowing wind trails moving in the exact current direction
+    ctx.lineCap = "round";
+    ctx.shadowColor = "#2dd4bf";
+    ctx.shadowBlur = 8;
+    for (let i = -2; i <= 2; i++) {
+      const perpX = -dirY * i * 24;
+      const perpY = dirX * i * 24;
+      const progress = ((time * 1.1 + (i + 2) * 0.23) % 1);
+      const travel = (progress - 0.5) * span;
+      const tx = cx + perpX + dirX * travel;
+      const ty = cy + perpY + dirY * travel;
+
+      ctx.strokeStyle = `rgba(153, 246, 228, ${(0.25 + 0.35 * Math.sin(progress * Math.PI)).toFixed(2)})`;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(sx - dirX * 14, sy - dirY * 14);
-      ctx.lineTo(sx + dirX * 14, sy + dirY * 14);
+      ctx.moveTo(tx - dirX * 18, ty - dirY * 18);
+      ctx.lineTo(tx + dirX * 18, ty + dirY * 18);
       ctx.stroke();
     }
 
-    // Center glowing chevron
-    const cx = c.x + c.width / 2;
-    const cy = c.y + c.height / 2;
-    ctx.translate(cx, cy);
-    ctx.rotate(angle);
-    ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(-14, 0);
-    ctx.lineTo(14, 0);
-    ctx.lineTo(6, -7);
-    ctx.moveTo(14, 0);
-    ctx.lineTo(6, 7);
-    ctx.stroke();
+    // Animated directional arrows moving along the current
+    for (let i = 0; i < 3; i++) {
+      const progress = ((time * 0.75 + i / 3) % 1);
+      const travel = (progress - 0.5) * (span * 0.75);
+      const ax = cx + dirX * travel;
+      const ay = cy + dirY * travel;
+      const alpha = Math.sin(progress * Math.PI);
+
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(angle);
+      ctx.strokeStyle = `rgba(254, 240, 138, ${(alpha * 0.9).toFixed(2)})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-10, 0);
+      ctx.lineTo(10, 0);
+      ctx.lineTo(3, -6);
+      ctx.moveTo(10, 0);
+      ctx.lineTo(3, 6);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.restore();
   }
