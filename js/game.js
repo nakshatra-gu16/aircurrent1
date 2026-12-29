@@ -499,6 +499,72 @@ function drawFloatingIslands(obstacles) {
   }
 }
 
+function drawTutorialHints(player, level, time) {
+  if (level.id !== 1 || gameState.status !== "playing" || !player) return;
+
+  let hintText = "";
+  let targetPlatform = null;
+
+  if (player.y > 300 && player.x < 195) {
+    hintText = "1. Run (A/D or Arrows) & Jump (Space) into the rightward wind →";
+    targetPlatform = level.obstacles[1];
+  } else if (player.y > 300 && player.x < 350) {
+    hintText = "2. Ride the RIGHTWARD current → to land safely!";
+    targetPlatform = level.obstacles[1];
+  } else if (player.y > 220 && player.x >= 340) {
+    hintText = "3. Jump into the UPWARD current ↑ to reach the high platform!";
+    targetPlatform = level.obstacles[2];
+  } else {
+    hintText = "4. Ride the LEFTWARD current ← to land at the Sky Portal!";
+    targetPlatform = level.obstacles[3];
+  }
+
+  // Highlight next safe landing point
+  if (targetPlatform) {
+    const lx = targetPlatform.x + targetPlatform.width / 2;
+    const ly = targetPlatform.y;
+    const pulse = 0.65 + 0.35 * Math.sin(time * 5);
+
+    ctx.save();
+    ctx.strokeStyle = `rgba(94, 234, 212, ${pulse.toFixed(2)})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(targetPlatform.x + 8, ly - 2);
+    ctx.lineTo(targetPlatform.x + targetPlatform.width - 8, ly - 2);
+    ctx.stroke();
+
+    // Small downward landing arrow above the safe platform
+    const bob = Math.sin(time * 5) * 3;
+    ctx.fillStyle = `rgba(253, 224, 71, ${pulse.toFixed(2)})`;
+    ctx.font = "bold 11px 'Plus Jakarta Sans', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SAFE LANDING ▼", lx, ly - 10 + bob);
+    ctx.restore();
+  }
+
+  // Draw short instruction banner at top-center of canvas
+  ctx.save();
+  ctx.font = "600 13px 'Plus Jakarta Sans', sans-serif";
+  const textWidth = ctx.measureText(hintText).width;
+  const boxW = textWidth + 28;
+  const boxX = (canvas.width - boxW) / 2;
+  const boxY = 12;
+
+  ctx.fillStyle = "rgba(8, 19, 39, 0.85)";
+  ctx.strokeStyle = "rgba(251, 191, 36, 0.65)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(boxX, boxY, boxW, 28, 999);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fef08a";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(hintText, canvas.width / 2, boxY + 14);
+  ctx.restore();
+}
+
 function render() {
   const time = gameState.elapsed;
   drawSkyAndClouds(time);
@@ -569,6 +635,8 @@ function render() {
   if (player) {
     drawPlayer(ctx, player, time);
   }
+
+  drawTutorialHints(player, level, time);
 }
 
 function gameLoop(timestamp) {
