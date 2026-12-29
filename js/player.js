@@ -64,9 +64,6 @@ function updatePlayer(player, keys, currents, obstacles, canvasWidth, canvasHeig
     player.coyoteTimer = 0;
   }
 
-  // Gravity
-  player.vy += player.gravity * dt;
-
   // Compute target wind from any current zones the player is inside
   let targetWindVx = 0;
   let targetWindVy = 0;
@@ -87,8 +84,18 @@ function updatePlayer(player, keys, currents, obstacles, canvasWidth, canvasHeig
   player.windVx += (targetWindVx - player.windVx) * windLerp;
   player.windVy += (targetWindVy - player.windVy) * windLerp;
 
+  // Reduce gravity inside upward currents so the player can rise to higher platforms
+  const effectiveGravity = targetWindVy < -50 ? player.gravity * 0.45 : player.gravity;
+  player.vy += effectiveGravity * dt;
+
+  // Apply wind push while keeping normal player steering active
   player.vx += player.windVx * dt;
   player.vy += player.windVy * dt;
+
+  // Allow higher combined speed when riding a horizontal current across gaps
+  const combinedMaxVx = player.maxSpeed + Math.abs(player.windVx) * 0.55;
+  if (player.vx > combinedMaxVx) player.vx = combinedMaxVx;
+  if (player.vx < -combinedMaxVx) player.vx = -combinedMaxVx;
 
   // Clamp fall speed
   if (player.vy > player.maxFallSpeed) {
