@@ -420,7 +420,7 @@ function render() {
   ctx.restore();
 
   if (player) {
-    drawPlayer(ctx, player);
+    drawPlayer(ctx, player, time);
   }
 }
 
