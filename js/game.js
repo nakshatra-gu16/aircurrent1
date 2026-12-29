@@ -15,12 +15,28 @@ const gameState = {
   currentLevelIndex: 0,
   score: 0,
   timeLeft: 0,
+  elapsed: 0,
   player: null,
   level: null,
   orbs: [],
   keys: {},
   lastTime: 0
 };
+
+const STARS = Array.from({ length: 42 }, (_, i) => ({
+  x: ((i * 197) % 780) + 10,
+  y: ((i * 113) % 260) + 10,
+  r: (i % 3) * 0.6 + 0.8,
+  phase: i * 0.7
+}));
+
+const CLOUDS = [
+  { x: 90, y: 85, scale: 1.0, speed: 10 },
+  { x: 340, y: 140, scale: 0.8, speed: 7 },
+  { x: 610, y: 70, scale: 1.15, speed: 12 },
+  { x: 210, y: 390, scale: 0.9, speed: 8 },
+  { x: 560, y: 420, scale: 1.05, speed: 9 }
+];
 
 function loadLevel(index) {
   const template = LEVELS[index];
@@ -122,66 +138,168 @@ function update(dt) {
   updateHUD();
 }
 
-function drawCurrents(currents) {
+function drawSkyAndClouds(time) {
+  // Deep blue fantasy sky gradient
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  skyGrad.addColorStop(0, "#050d1f");
+  skyGrad.addColorStop(0.55, "#0c2147");
+  skyGrad.addColorStop(1, "#163b6e");
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle twinkling stars
+  for (const s of STARS) {
+    const alpha = 0.25 + 0.35 * Math.sin(time * 2 + s.phase);
+    ctx.fillStyle = `rgba(253, 230, 138, ${alpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Soft drifting clouds
+  for (const c of CLOUDS) {
+    const cx = ((c.x + time * c.speed) % (canvas.width + 180)) - 90;
+    const cy = c.y;
+    const s = c.scale;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(186, 230, 253, 0.08)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 26 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 24 * s, cy - 8 * s, 30 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 52 * s, cy, 24 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawCurrents(currents, time) {
   for (const c of currents) {
     ctx.save();
-    ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
-    ctx.lineWidth = 1;
+
+    // Glowing turquoise wind zone
+    const zoneGrad = ctx.createLinearGradient(c.x, c.y, c.x + c.width, c.y + c.height);
+    zoneGrad.addColorStop(0, "rgba(20, 184, 166, 0.10)");
+    zoneGrad.addColorStop(0.5, "rgba(45, 212, 191, 0.18)");
+    zoneGrad.addColorStop(1, "rgba(20, 184, 166, 0.08)");
+
+    ctx.fillStyle = zoneGrad;
+    ctx.strokeStyle = "rgba(45, 212, 191, 0.45)";
+    ctx.lineWidth = 1.5;
     ctx.fillRect(c.x, c.y, c.width, c.height);
     ctx.strokeRect(c.x, c.y, c.width, c.height);
 
-    // Draw wind direction indicator at center
+    // Clip animated wind streaks inside zone
+    ctx.beginPath();
+    ctx.rect(c.x, c.y, c.width, c.height);
+    ctx.clip();
+
+    const angle = Math.atan2(c.vy, c.vx);
+    const speed = Math.hypot(c.vx, c.vy);
+    const dirX = Math.cos(angle);
+    const dirY = Math.sin(angle);
+
+    ctx.strokeStyle = "rgba(153, 246, 228, 0.45)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      const offset = ((time * (speed * 0.45) + i * 48) % (c.width + 60)) - 30;
+      const sx = c.x + (dirX >= 0 ? offset : c.width - offset);
+      const sy = c.y + ((i + 0.5) / 6) * c.height;
+      ctx.beginPath();
+      ctx.moveTo(sx - dirX * 14, sy - dirY * 14);
+      ctx.lineTo(sx + dirX * 14, sy + dirY * 14);
+      ctx.stroke();
+    }
+
+    // Center glowing chevron
     const cx = c.x + c.width / 2;
     const cy = c.y + c.height / 2;
-    const angle = Math.atan2(c.vy, c.vx);
     ctx.translate(cx, cy);
     ctx.rotate(angle);
-    ctx.strokeStyle = "rgba(125, 211, 252, 0.65)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(-14, 0);
     ctx.lineTo(14, 0);
-    ctx.lineTo(6, -6);
+    ctx.lineTo(6, -7);
     ctx.moveTo(14, 0);
-    ctx.lineTo(6, 6);
+    ctx.lineTo(6, 7);
     ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
+function drawFloatingIslands(obstacles) {
+  for (const obs of obstacles) {
+    ctx.save();
+
+    // Stone/earth body
+    const rockGrad = ctx.createLinearGradient(obs.x, obs.y, obs.x, obs.y + obs.height);
+    rockGrad.addColorStop(0, "#1e293b");
+    rockGrad.addColorStop(1, "#0f172a");
+    ctx.fillStyle = rockGrad;
+    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+    // Mossy/turquoise top cap
+    const capHeight = Math.min(10, obs.height * 0.25);
+    ctx.fillStyle = "#0d9488";
+    ctx.fillRect(obs.x, obs.y, obs.width, capHeight);
+
+    // Warm golden rim highlight
+    ctx.strokeStyle = "rgba(251, 191, 36, 0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+
     ctx.restore();
   }
 }
 
 function render() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const time = gameState.elapsed;
+  drawSkyAndClouds(time);
 
   if (!gameState.level) return;
 
   const { level, orbs, player } = gameState;
 
-  drawCurrents(level.currents);
+  drawCurrents(level.currents, time);
+  drawFloatingIslands(level.obstacles);
 
-  // Draw obstacles
-  ctx.fillStyle = "#475569";
-  for (const obs of level.obstacles) {
-    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
-  }
-
-  // Draw orbs
+  // Draw golden orbs with warm glow
   for (const orb of orbs) {
     if (orb.collected) continue;
+    ctx.save();
+    const glow = ctx.createRadialGradient(orb.x, orb.y, 2, orb.x, orb.y, orb.radius * 2.2);
+    glow.addColorStop(0, "rgba(253, 224, 71, 0.9)");
+    glow.addColorStop(0.5, "rgba(251, 191, 36, 0.35)");
+    glow.addColorStop(1, "rgba(251, 191, 36, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(orb.x, orb.y, orb.radius * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.beginPath();
     ctx.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2);
-    ctx.fillStyle = "#facc15";
+    ctx.fillStyle = "#fde047";
     ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#fef9c3";
+    ctx.stroke();
+    ctx.restore();
   }
 
-  // Draw goal
+  // Draw goal portal with pulsing golden-emerald ring
+  const pulse = 1 + 0.08 * Math.sin(time * 4);
+  ctx.save();
   ctx.beginPath();
-  ctx.arc(level.goal.x, level.goal.y, level.goal.radius, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(34, 197, 94, 0.25)";
+  ctx.arc(level.goal.x, level.goal.y, level.goal.radius * pulse, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(45, 212, 191, 0.22)";
   ctx.fill();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = "#4ade80";
+  ctx.strokeStyle = "#fbbf24";
   ctx.stroke();
+  ctx.restore();
 
   if (player) {
     drawPlayer(ctx, player);
@@ -191,6 +309,7 @@ function render() {
 function gameLoop(timestamp) {
   const dt = Math.min((timestamp - gameState.lastTime) / 1000, 0.05);
   gameState.lastTime = timestamp;
+  gameState.elapsed += dt;
 
   update(dt);
   render();

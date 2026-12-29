@@ -72,12 +72,45 @@ function updatePlayer(player, keys, currents, canvasWidth, canvasHeight, dt) {
 
 function drawPlayer(ctx, player) {
   ctx.save();
+
+  // Outer turquoise aura
+  const aura = ctx.createRadialGradient(
+    player.x,
+    player.y,
+    player.radius * 0.3,
+    player.x,
+    player.y,
+    player.radius * 2.1
+  );
+  aura.addColorStop(0, "rgba(45, 212, 191, 0.55)");
+  aura.addColorStop(1, "rgba(45, 212, 191, 0)");
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.radius * 2.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Main body
+  const bodyGrad = ctx.createRadialGradient(
+    player.x - 4,
+    player.y - 4,
+    2,
+    player.x,
+    player.y,
+    player.radius
+  );
+  bodyGrad.addColorStop(0, "#fef08a");
+  bodyGrad.addColorStop(0.55, "#2dd4bf");
+  bodyGrad.addColorStop(1, "#0f766e");
+
   ctx.beginPath();
   ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-  ctx.fillStyle = "#38bdf8";
+  ctx.fillStyle = bodyGrad;
   ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = "#e0f2fe";
+
+  // Warm golden rim
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "#fde68a";
   ctx.stroke();
+
   ctx.restore();
 }
