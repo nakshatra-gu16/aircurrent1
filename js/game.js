@@ -274,6 +274,33 @@ function drawSkyAndClouds(time) {
     ctx.arc(cx + 48 * s, cy, 20 * s, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+
+    // Clear direction indicator badge so players can plan before entering
+    ctx.save();
+    const badgeX = c.x + c.width / 2;
+    const badgeY = c.y + 22;
+
+    ctx.fillStyle = "rgba(8, 19, 39, 0.85)";
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(badgeX, badgeY, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.translate(badgeX, badgeY);
+    ctx.rotate(angle);
+    ctx.strokeStyle = "#5eead4";
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-6, 0);
+    ctx.lineTo(6, 0);
+    ctx.lineTo(2, -4);
+    ctx.moveTo(6, 0);
+    ctx.lineTo(2, 4);
+    ctx.stroke();
+    ctx.restore();
   }
 }
 
@@ -349,6 +376,33 @@ function drawCurrents(currents, time) {
     }
 
     ctx.restore();
+
+    // Clear direction indicator badge so players can plan before entering
+    ctx.save();
+    const badgeX = c.x + c.width / 2;
+    const badgeY = c.y + 22;
+
+    ctx.fillStyle = "rgba(8, 19, 39, 0.85)";
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(badgeX, badgeY, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.translate(badgeX, badgeY);
+    ctx.rotate(angle);
+    ctx.strokeStyle = "#5eead4";
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-6, 0);
+    ctx.lineTo(6, 0);
+    ctx.lineTo(2, -4);
+    ctx.moveTo(6, 0);
+    ctx.lineTo(2, 4);
+    ctx.stroke();
+    ctx.restore();
   }
 }
 
@@ -385,6 +439,33 @@ function drawFloatingIslands(obstacles) {
     ctx.lineTo(obs.x + obs.width, obs.y + 1);
     ctx.stroke();
 
+    ctx.restore();
+
+    // Clear direction indicator badge so players can plan before entering
+    ctx.save();
+    const badgeX = c.x + c.width / 2;
+    const badgeY = c.y + 22;
+
+    ctx.fillStyle = "rgba(8, 19, 39, 0.85)";
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(badgeX, badgeY, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.translate(badgeX, badgeY);
+    ctx.rotate(angle);
+    ctx.strokeStyle = "#5eead4";
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-6, 0);
+    ctx.lineTo(6, 0);
+    ctx.lineTo(2, -4);
+    ctx.moveTo(6, 0);
+    ctx.lineTo(2, 4);
+    ctx.stroke();
     ctx.restore();
   }
 }

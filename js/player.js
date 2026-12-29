@@ -15,6 +15,8 @@ function createPlayer(startX, startY) {
     airDrag: 0.96,
     onGround: false,
     coyoteTimer: 0,
+    windVx: 0,
+    windVy: 0,
     facing: 1,
     animState: "idle" // "idle" | "running" | "jumping" | "falling"
   };
@@ -65,7 +67,9 @@ function updatePlayer(player, keys, currents, obstacles, canvasWidth, canvasHeig
   // Gravity
   player.vy += player.gravity * dt;
 
-  // Apply air current forces when inside a wind zone
+  // Compute target wind from any current zones the player is inside
+  let targetWindVx = 0;
+  let targetWindVy = 0;
   for (const current of currents) {
     if (
       player.x >= current.x &&
@@ -73,10 +77,18 @@ function updatePlayer(player, keys, currents, obstacles, canvasWidth, canvasHeig
       player.y >= current.y &&
       player.y <= current.y + current.height
     ) {
-      player.vx += current.vx * dt * 1.4;
-      player.vy += current.vy * dt * 2.2;
+      targetWindVx += current.vx * 1.4;
+      targetWindVy += current.vy * 2.2;
     }
   }
+
+  // Smoothly transition wind forces when entering, leaving, or switching zones
+  const windLerp = 1 - Math.exp(-8 * dt);
+  player.windVx += (targetWindVx - player.windVx) * windLerp;
+  player.windVy += (targetWindVy - player.windVy) * windLerp;
+
+  player.vx += player.windVx * dt;
+  player.vy += player.windVy * dt;
 
   // Clamp fall speed
   if (player.vy > player.maxFallSpeed) {
