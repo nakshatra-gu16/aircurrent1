@@ -13,16 +13,24 @@
   <div class="game-wrapper">
     <header class="hud">
       <div class="hud-item">
+        <span class="hud-icon" aria-hidden="true">🏔️</span>
         <span class="hud-label">Level</span>
         <span id="level-display" class="hud-value">1</span>
       </div>
       <div class="hud-item">
+        <span class="hud-icon" aria-hidden="true">✨</span>
         <span class="hud-label">Score</span>
         <span id="score-display" class="hud-value">0</span>
       </div>
-      <div class="hud-item">
+      <div class="hud-item hud-objective">
+        <span class="hud-icon" aria-hidden="true">🌀</span>
+        <span class="hud-label">Goal</span>
+        <span id="objective-display" class="hud-value hud-value-sm">Reach Portal</span>
+      </div>
+      <div id="timer-item" class="hud-item">
+        <span class="hud-icon" aria-hidden="true">⏳</span>
         <span class="hud-label">Time</span>
-        <span id="timer-display" class="hud-value">60.0s</span>
+        <span id="timer-display" class="hud-value">45.0s</span>
       </div>
     </header>
 

@@ -3,7 +3,9 @@ const ctx = canvas.getContext("2d");
 
 const levelDisplay = document.getElementById("level-display");
 const scoreDisplay = document.getElementById("score-display");
+const objectiveDisplay = document.getElementById("objective-display");
 const timerDisplay = document.getElementById("timer-display");
+const timerItem = document.getElementById("timer-item");
 
 const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlay-title");
@@ -97,7 +99,14 @@ function showOverlay(title, message, buttonText, isMenu = false) {
 function updateHUD() {
   levelDisplay.textContent = gameState.level ? gameState.level.id : 1;
   scoreDisplay.textContent = gameState.score;
-  timerDisplay.textContent = `${Math.max(0, gameState.timeLeft).toFixed(1)}s`;
+
+  const collected = gameState.orbs.filter((o) => o.collected).length;
+  const total = gameState.orbs.length;
+  objectiveDisplay.textContent = `${collected}/${total} Orbs → Portal`;
+
+  const timeLeft = Math.max(0, gameState.timeLeft);
+  timerDisplay.textContent = `${timeLeft.toFixed(1)}s`;
+  timerItem.classList.toggle("low-time", gameState.status === "playing" && timeLeft <= 10);
 }
 
 function circleRectCollides(cx, cy, cr, rx, ry, rw, rh) {
