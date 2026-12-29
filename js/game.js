@@ -180,7 +180,13 @@ function update(dt) {
         localStorage.setItem("airCurrent_unlockedLevel", "2");
         updateLevelSelectUI();
       }
-      loadLevel(gameState.currentLevelIndex + 1);
+      gameState.status = "level_complete";
+      updateHUD();
+      showOverlay(
+        `Level ${level.id} Complete!`,
+        `You reached the Sky Portal! Current Score: ${gameState.score}`,
+        "Continue to Level 2"
+      );
     } else {
       gameState.status = "won";
       showOverlay("You Win!", `All levels cleared! Final Score: ${gameState.score}`, "Play Again");
@@ -620,16 +626,21 @@ function render() {
     ctx.restore();
   }
 
-  // Draw goal portal with pulsing golden-emerald ring
+  // Draw goal portal with pulsing golden-emerald ring and clear label
   const pulse = 1 + 0.08 * Math.sin(time * 4);
   ctx.save();
   ctx.beginPath();
   ctx.arc(level.goal.x, level.goal.y, level.goal.radius * pulse, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(45, 212, 191, 0.22)";
+  ctx.fillStyle = "rgba(45, 212, 191, 0.28)";
   ctx.fill();
   ctx.lineWidth = 3;
   ctx.strokeStyle = "#fbbf24";
   ctx.stroke();
+
+  ctx.fillStyle = "#fef08a";
+  ctx.font = "bold 11px 'Plus Jakarta Sans', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("GOAL", level.goal.x, level.goal.y - level.goal.radius - 8);
   ctx.restore();
 
   if (player) {
@@ -664,6 +675,10 @@ window.addEventListener("keyup", (e) => {
 actionBtn.addEventListener("click", () => {
   if (gameState.status === "menu") {
     startGame(0);
+  } else if (gameState.status === "level_complete") {
+    loadLevel(gameState.currentLevelIndex + 1);
+    gameState.status = "playing";
+    overlay.classList.add("hidden");
   } else {
     restartGame();
   }
