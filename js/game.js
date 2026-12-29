@@ -25,6 +25,7 @@ const gameState = {
   player: null,
   level: null,
   orbs: [],
+  collectEffects: [],
   keys: {},
   lastTime: 0
 };
@@ -51,6 +52,7 @@ function loadLevel(index) {
   gameState.timeLeft = template.timeLimit;
   gameState.player = createPlayer(template.start.x, template.start.y);
   gameState.orbs = template.orbs.map((orb) => ({ ...orb, collected: false }));
+  gameState.collectEffects = [];
   updateHUD();
 }
 
@@ -129,13 +131,31 @@ function update(dt) {
   }
 
   // Check orb collection
-  for (const orb of gameState.orbs) {
+  for (let i = 0; i < gameState.orbs.length; i++) {
+    const orb = gameState.orbs[i];
     if (!orb.collected) {
-      const dist = Math.hypot(player.x - orb.x, player.y - orb.y);
+      const bobY = orb.y + Math.sin(gameState.elapsed * 3.2 + i * 1.4) * 5;
+      const dist = Math.hypot(player.x - orb.x, player.y - bobY);
       if (dist < player.radius + orb.radius) {
         orb.collected = true;
         gameState.score += orb.value;
+        gameState.collectEffects.push({
+          x: orb.x,
+          y: bobY,
+          value: orb.value,
+          age: 0,
+          duration: 0.55
+        });
+        updateHUD();
       }
+    }
+  }
+
+  // Update collection visual effects
+  for (let i = gameState.collectEffects.length - 1; i >= 0; i--) {
+    gameState.collectEffects[i].age += dt;
+    if (gameState.collectEffects[i].age >= gameState.collectEffects[i].duration) {
+      gameState.collectEffects.splice(i, 1);
     }
   }
 
@@ -481,26 +501,47 @@ function render() {
   drawCurrents(level.currents, time);
   drawFloatingIslands(level.obstacles);
 
-  // Draw golden orbs with warm glow
-  for (const orb of orbs) {
+  // Draw floating golden orbs with warm glow
+  for (let i = 0; i < orbs.length; i++) {
+    const orb = orbs[i];
     if (orb.collected) continue;
+    const bobY = orb.y + Math.sin(time * 3.2 + i * 1.4) * 5;
+
     ctx.save();
-    const glow = ctx.createRadialGradient(orb.x, orb.y, 2, orb.x, orb.y, orb.radius * 2.2);
+    const glow = ctx.createRadialGradient(orb.x, bobY, 2, orb.x, bobY, orb.radius * 2.2);
     glow.addColorStop(0, "rgba(253, 224, 71, 0.9)");
     glow.addColorStop(0.5, "rgba(251, 191, 36, 0.35)");
     glow.addColorStop(1, "rgba(251, 191, 36, 0)");
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(orb.x, orb.y, orb.radius * 2.2, 0, Math.PI * 2);
+    ctx.arc(orb.x, bobY, orb.radius * 2.2, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.beginPath();
-    ctx.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2);
+    ctx.arc(orb.x, bobY, orb.radius, 0, Math.PI * 2);
     ctx.fillStyle = "#fde047";
     ctx.fill();
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = "#fef9c3";
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw collection burst & floating score text
+  for (const fx of gameState.collectEffects) {
+    const p = fx.age / fx.duration;
+    const alpha = Math.max(0, 1 - p);
+    ctx.save();
+    ctx.strokeStyle = `rgba(253, 224, 71, ${alpha.toFixed(2)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(fx.x, fx.y, 10 + p * 22, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = `rgba(254, 240, 138, ${alpha.toFixed(2)})`;
+    ctx.font = "bold 14px 'Plus Jakarta Sans', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`+${fx.value}`, fx.x, fx.y - 10 - p * 18);
     ctx.restore();
   }
 
