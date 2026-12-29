@@ -32,28 +32,36 @@ const LEVELS = [
   {
     id: 2,
     name: "Crosswinds",
-    timeLimit: 50,
-    start: { x: 70, y: 400 },
-    goal: { x: 110, y: 80, radius: 22 },
+    timeLimit: 55,
+    start: { x: 75, y: 390 },
+    goal: { x: 65, y: 68, radius: 22 },
     currents: [
-      // Rightward current
-      { x: 140, y: 340, width: 220, height: 110, vx: 220, vy: 0 },
-      // Upward current
-      { x: 540, y: 150, width: 120, height: 280, vx: 0, vy: -560 },
-      // Leftward current
-      { x: 180, y: 60, width: 320, height: 110, vx: -230, vy: 0 }
+      // 1. Rightward current across first wide gap
+      { x: 150, y: 320, width: 170, height: 100, vx: 230, vy: 0 },
+      // 2. Upward current to lift to the high-right platform
+      { x: 470, y: 160, width: 110, height: 250, vx: 0, vy: -560 },
+      // 3. Leftward crosswind across the upper sky gap
+      { x: 340, y: 80, width: 250, height: 100, vx: -240, vy: 0 },
+      // 4. Final upward-left boost to the goal platform
+      { x: 80, y: 50, width: 100, height: 120, vx: -120, vy: -420 }
     ],
     obstacles: [
-      { x: 20, y: 440, width: 150, height: 30 },
-      { x: 400, y: 390, width: 130, height: 30 },
-      { x: 520, y: 430, width: 160, height: 30 },
-      { x: 60, y: 140, width: 130, height: 30 }
+      // Start platform
+      { x: 20, y: 420, width: 120, height: 30 },
+      // Mid-low landing platform
+      { x: 330, y: 390, width: 110, height: 30 },
+      // High-right landing platform
+      { x: 610, y: 200, width: 120, height: 30 },
+      // Upper-mid stepping platform
+      { x: 190, y: 150, width: 110, height: 30 },
+      // Final goal platform
+      { x: 20, y: 100, width: 100, height: 28 }
     ],
     orbs: [
-      { x: 250, y: 380, radius: 10, value: 100 },
-      { x: 600, y: 280, radius: 10, value: 100 },
-      { x: 350, y: 110, radius: 10, value: 100 },
-      { x: 220, y: 110, radius: 10, value: 100 }
+      { x: 235, y: 360, radius: 10, value: 100 },
+      { x: 525, y: 265, radius: 10, value: 100 },
+      { x: 465, y: 125, radius: 10, value: 100 },
+      { x: 130, y: 105, radius: 10, value: 100 }
     ]
   }
 ];
