@@ -84,10 +84,14 @@ function restartGame() {
   overlay.classList.add("hidden");
 }
 
-function showOverlay(title, message, buttonText, isMenu = false) {
+function showOverlay(title, message, buttonText, isMenu = false, theme = "") {
   overlayTitle.textContent = title;
   overlayMessage.textContent = message;
   actionBtn.textContent = buttonText;
+  overlay.classList.remove("win", "lose");
+  if (theme) {
+    overlay.classList.add(theme);
+  }
   levelSelect.classList.toggle("hidden", !isMenu);
   controlsBtn.classList.toggle("hidden", !isMenu);
   if (!isMenu) {
@@ -139,7 +143,7 @@ function update(dt) {
     gameState.timeLeft = 0;
     gameState.status = "gameover";
     updateHUD();
-    showOverlay("Time's Up!", `Final Score: ${gameState.score}`, "Restart");
+    showOverlay("Time's Up!", `Final Score: ${gameState.score}`, "Restart", false, "lose");
     return;
   }
 
@@ -149,7 +153,7 @@ function update(dt) {
   // Check if player fell off the bottom of the sky
   if (player.y - player.radius > canvas.height) {
     gameState.status = "gameover";
-    showOverlay("Fell Into the Sky!", `Final Score: ${gameState.score}`, "Restart");
+    showOverlay("Fell Into the Sky!", `Final Score: ${gameState.score}`, "Restart", false, "lose");
     return;
   }
 
@@ -160,7 +164,7 @@ function update(dt) {
       const dist = Math.hypot(player.x - pos.x, player.y - pos.y);
       if (dist < player.radius + h.radius - 2) {
         gameState.status = "gameover";
-        showOverlay("Struck a Sky Hazard!", `Final Score: ${gameState.score}`, "Restart");
+        showOverlay("Struck a Sky Hazard!", `Final Score: ${gameState.score}`, "Restart", false, "lose");
         return;
       }
     }
@@ -212,11 +216,13 @@ function update(dt) {
       showOverlay(
         `Level ${level.id} Complete!`,
         `You reached the Sky Portal! Current Score: ${gameState.score}`,
-        "Continue to Level 2"
+        "Continue to Level 2",
+        false,
+        "win"
       );
     } else {
       gameState.status = "won";
-      showOverlay("You Win!", `All levels cleared! Final Score: ${gameState.score}`, "Play Again");
+      showOverlay("You Win!", `All levels cleared! Final Score: ${gameState.score}`, "Play Again", false, "win");
     }
   }
 

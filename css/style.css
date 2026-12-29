@@ -140,6 +140,20 @@ body {
   display: none;
 }
 
+.overlay.win h1 {
+  color: #4ade80;
+  text-shadow:
+    0 2px 14px rgba(74, 222, 128, 0.5),
+    0 0 28px rgba(251, 191, 36, 0.3);
+}
+
+.overlay.lose h1 {
+  color: #f87171;
+  text-shadow:
+    0 2px 14px rgba(248, 113, 113, 0.55),
+    0 0 24px rgba(220, 38, 38, 0.3);
+}
+
 .overlay h1 {
   font-family: "Cinzel", Georgia, serif;
   font-size: 2.6rem;
