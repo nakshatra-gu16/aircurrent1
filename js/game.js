@@ -605,6 +605,17 @@ function drawHazards(hazards, time) {
     const pos = getHazardPosition(h, time);
 
     ctx.save();
+    // Visible warning label near dangerous area
+    const warnAlpha = 0.55 + 0.45 * Math.sin(time * 6);
+    ctx.save();
+    ctx.fillStyle = `rgba(252, 165, 165, ${warnAlpha.toFixed(2)})`;
+    ctx.font = "bold 10px 'Plus Jakarta Sans', sans-serif";
+    ctx.textAlign = "center";
+    const warnX = h.type === "orbit" ? h.centerX : h.baseX;
+    const warnY = h.type === "orbit" ? h.centerY - h.orbitRadius - 10 : h.baseY - h.rangeY - 12;
+    ctx.fillText("⚠ DANGER", warnX, warnY);
+    ctx.restore();
+
     // Draw movement path clearly
     ctx.setLineDash([5, 5]);
     ctx.strokeStyle = "rgba(248, 113, 113, 0.35)";
