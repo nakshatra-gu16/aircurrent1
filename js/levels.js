@@ -27,7 +27,8 @@ const LEVELS = [
       { x: 270, y: 375, radius: 10, value: 100 },
       { x: 550, y: 280, radius: 10, value: 100 },
       { x: 460, y: 135, radius: 10, value: 100 }
-    ]
+    ],
+    hazards: []
   },
   {
     id: 2,
@@ -62,6 +63,25 @@ const LEVELS = [
       { x: 525, y: 265, radius: 10, value: 100 },
       { x: 465, y: 125, radius: 10, value: 100 },
       { x: 130, y: 105, radius: 10, value: 100 }
+    ],
+    hazards: [
+      {
+        type: "patrol",
+        baseX: 455,
+        baseY: 265,
+        rangeX: 0,
+        rangeY: 75,
+        speed: 2.2,
+        radius: 14
+      },
+      {
+        type: "orbit",
+        centerX: 335,
+        centerY: 135,
+        orbitRadius: 42,
+        speed: 2.4,
+        radius: 13
+      }
     ]
   }
 ];

@@ -109,6 +109,20 @@ function updateHUD() {
   timerItem.classList.toggle("low-time", gameState.status === "playing" && timeLeft <= 10);
 }
 
+function getHazardPosition(hazard, time) {
+  if (hazard.type === "orbit") {
+    const angle = time * hazard.speed;
+    return {
+      x: hazard.centerX + Math.cos(angle) * hazard.orbitRadius,
+      y: hazard.centerY + Math.sin(angle) * hazard.orbitRadius
+    };
+  }
+  return {
+    x: hazard.baseX + Math.sin(time * hazard.speed) * hazard.rangeX,
+    y: hazard.baseY + Math.sin(time * hazard.speed) * hazard.rangeY
+  };
+}
+
 function circleRectCollides(cx, cy, cr, rx, ry, rw, rh) {
   const closestX = Math.max(rx, Math.min(cx, rx + rw));
   const closestY = Math.max(ry, Math.min(cy, ry + rh));
@@ -137,6 +151,19 @@ function update(dt) {
     gameState.status = "gameover";
     showOverlay("Fell Into the Sky!", `Final Score: ${gameState.score}`, "Restart");
     return;
+  }
+
+  // Check moving hazard collisions
+  if (level.hazards) {
+    for (const h of level.hazards) {
+      const pos = getHazardPosition(h, gameState.elapsed);
+      const dist = Math.hypot(player.x - pos.x, player.y - pos.y);
+      if (dist < player.radius + h.radius - 2) {
+        gameState.status = "gameover";
+        showOverlay("Struck a Sky Hazard!", `Final Score: ${gameState.score}`, "Restart");
+        return;
+      }
+    }
   }
 
   // Check orb collection
@@ -571,6 +598,61 @@ function drawTutorialHints(player, level, time) {
   ctx.restore();
 }
 
+function drawHazards(hazards, time) {
+  if (!hazards || hazards.length === 0) return;
+
+  for (const h of hazards) {
+    const pos = getHazardPosition(h, time);
+
+    ctx.save();
+    // Draw movement path clearly
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = "rgba(248, 113, 113, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (h.type === "orbit") {
+      ctx.arc(h.centerX, h.centerY, h.orbitRadius, 0, Math.PI * 2);
+    } else {
+      ctx.moveTo(h.baseX - h.rangeX, h.baseY - h.rangeY);
+      ctx.lineTo(h.baseX + h.rangeX, h.baseY + h.rangeY);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw glowing crimson-amber hazard core
+    const glow = ctx.createRadialGradient(pos.x, pos.y, 2, pos.x, pos.y, h.radius * 2);
+    glow.addColorStop(0, "rgba(248, 113, 113, 0.85)");
+    glow.addColorStop(0.6, "rgba(220, 38, 38, 0.35)");
+    glow.addColorStop(1, "rgba(220, 38, 38, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, h.radius * 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating spikes
+    ctx.translate(pos.x, pos.y);
+    ctx.rotate(time * 4);
+    ctx.strokeStyle = "#fca5a5";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(-h.radius - 3, 0);
+      ctx.lineTo(h.radius + 3, 0);
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.arc(0, 0, h.radius * 0.75, 0, Math.PI * 2);
+    ctx.fillStyle = "#ef4444";
+    ctx.fill();
+    ctx.strokeStyle = "#fef2f2";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function render() {
   const time = gameState.elapsed;
   drawSkyAndClouds(time);
@@ -581,6 +663,7 @@ function render() {
 
   drawCurrents(level.currents, time);
   drawFloatingIslands(level.obstacles);
+  drawHazards(level.hazards, time);
 
   // Draw floating golden orbs with warm glow
   for (let i = 0; i < orbs.length; i++) {
