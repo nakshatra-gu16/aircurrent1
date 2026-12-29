@@ -47,6 +47,14 @@ const CLOUDS = [
   { x: 560, y: 420, scale: 1.05, speed: 9 }
 ];
 
+const WIND_PARTICLES = Array.from({ length: 28 }, (_, i) => ({
+  x: (i * 97) % 800,
+  y: (i * 61) % 500,
+  speed: 24 + (i % 5) * 10,
+  size: 1.2 + (i % 3) * 0.6,
+  alpha: 0.25 + (i % 4) * 0.1
+}));
+
 function loadLevel(index) {
   const template = LEVELS[index];
   gameState.currentLevelIndex = index;
@@ -318,6 +326,18 @@ function drawSkyAndClouds(time) {
 
   drawDistantMountains();
   drawAmbientWindTrails(time);
+
+  // Subtle drifting wind particles
+  ctx.save();
+  for (const p of WIND_PARTICLES) {
+    const px = (p.x + time * p.speed) % canvas.width;
+    const py = p.y + Math.sin(time * 2 + p.x * 0.02) * 4;
+    ctx.fillStyle = `rgba(153, 246, 228, ${p.alpha})`;
+    ctx.beginPath();
+    ctx.arc(px, py, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 
   // Layered drifting clouds
   for (const c of CLOUDS) {

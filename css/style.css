@@ -211,6 +211,18 @@ body {
   transform: scale(0.97);
 }
 
+.btn:focus-visible,
+.level-card:focus-visible {
+  outline: 2px solid #5eead4;
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: none;
+}
+
 .btn-secondary {
   color: #e2e8f0;
   background: rgba(15, 33, 64, 0.85);
