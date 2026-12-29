@@ -2,26 +2,31 @@ const LEVELS = [
   {
     id: 1,
     name: "Gentle Breeze",
-    timeLimit: 45,
-    start: { x: 70, y: 360 },
-    goal: { x: 730, y: 140, radius: 22 },
+    timeLimit: 60,
+    start: { x: 85, y: 390 },
+    goal: { x: 250, y: 125, radius: 22 },
     currents: [
-      // Rightward current
-      { x: 120, y: 300, width: 200, height: 120, vx: 210, vy: 0 },
-      // Upward current
-      { x: 350, y: 130, width: 120, height: 290, vx: 0, vy: -540 },
-      // Rightward upper current
-      { x: 500, y: 100, width: 180, height: 130, vx: 220, vy: 0 }
+      // 1. Rightward current across first small gap
+      { x: 190, y: 330, width: 160, height: 100, vx: 200, vy: 0 },
+      // 2. Upward current to reach the upper platform
+      { x: 490, y: 150, width: 120, height: 280, vx: 0, vy: -540 },
+      // 3. Leftward current to glide to the goal platform
+      { x: 360, y: 90, width: 220, height: 110, vx: -200, vy: 0 }
     ],
     obstacles: [
-      { x: 20, y: 420, width: 140, height: 30 },
-      { x: 340, y: 420, width: 140, height: 30 },
-      { x: 650, y: 200, width: 130, height: 30 }
+      // Safe starting platform
+      { x: 20, y: 420, width: 170, height: 32 },
+      // Safe mid landing area
+      { x: 340, y: 420, width: 160, height: 32 },
+      // Safe upper landing area
+      { x: 590, y: 200, width: 170, height: 32 },
+      // Goal platform
+      { x: 190, y: 160, width: 150, height: 32 }
     ],
     orbs: [
-      { x: 220, y: 350, radius: 10, value: 100 },
-      { x: 410, y: 240, radius: 10, value: 100 },
-      { x: 590, y: 150, radius: 10, value: 100 }
+      { x: 270, y: 375, radius: 10, value: 100 },
+      { x: 550, y: 280, radius: 10, value: 100 },
+      { x: 460, y: 135, radius: 10, value: 100 }
     ]
   },
   {
